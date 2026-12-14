@@ -15,9 +15,7 @@
     box-sizing: border-box;
 }
 
-.app-header-logo {
-    padding: 0;
-}
+.app-header-logo { padding: 0; }
 
 .app-header-logo__image {
     display: block;
@@ -56,9 +54,7 @@
     backdrop-filter: blur(1px);
 }
 
-.app-loading-overlay[hidden] {
-    display: none !important;
-}
+.app-loading-overlay[hidden] { display: none !important; }
 
 .app-loading-card {
     display: flex;
@@ -80,9 +76,7 @@
     animation: app-spin 0.8s linear infinite;
 }
 
-@keyframes app-spin {
-    to { transform: rotate(360deg); }
-}
+@keyframes app-spin { to { transform: rotate(360deg); } }
 
 .app-chat-window {
     height: 58vh;
@@ -121,7 +115,25 @@
 .chat-message.user .message-content a { color: #fff; }
 .app-message-text > *:last-child { margin-bottom: 0; }
 
-/* Uses the GOV.UK warning accent while retaining the standard assistant bubble. */
+/* Security notices are visually distinct and are never part of LLM history. */
+.chat-message.security-notice .message-content {
+    border: 2px solid #d4351c;
+    border-left-width: 6px;
+    background: #fff7f5;
+}
+
+.security-strike-counter {
+    display: inline-block;
+    margin: 0 0 0.55rem;
+    padding: 0.25rem 0.55rem;
+    border-radius: 3px;
+    background: #d4351c;
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
 .app-inline-warning {
     display: inline-flex;
     align-items: center;
@@ -151,10 +163,7 @@
     align-items: flex-end;
 }
 
-.app-form-group {
-    flex: 1;
-    margin-bottom: 0;
-}
+.app-form-group { flex: 1; margin-bottom: 0; }
 
 .feedback-controls {
     margin-top: 0.8rem;
@@ -164,10 +173,7 @@
     flex-wrap: wrap;
 }
 
-.feedback-label {
-    margin-bottom: 0;
-    margin-right: 0.15rem;
-}
+.feedback-label { margin-bottom: 0; margin-right: 0.15rem; }
 
 .feedback-btn {
     border: 1px solid #b1b4b6;
@@ -180,12 +186,7 @@
 }
 
 .feedback-btn:hover { background: #f3f2f1; }
-
-.feedback-selected {
-    border-color: #1d70b8;
-    box-shadow: 0 0 0 2px #1d70b8;
-}
-
+.feedback-selected { border-color: #1d70b8; box-shadow: 0 0 0 2px #1d70b8; }
 .sources-expander { margin-top: 0.75rem; }
 .sources-content a { word-break: break-word; }
 .disclaimer { margin: 0.75rem 0 0; }
