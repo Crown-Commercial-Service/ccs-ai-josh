@@ -6,191 +6,41 @@
     <meta name="theme-color" content="#1d70b8">
     <title>Commercial Intelligence</title>
     <link rel="icon" href="{{ url_for('static', filename='govuk/assets/images/data_agent_logo.png') }}" type="image/png">
-    <link rel="apple-touch-icon" href="{{ url_for('static', filename='govuk/assets/images/data_agent_logo.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='govuk/govuk-frontend.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="govuk-template__body">
-    <script>
-        document.body.className += " js-enabled" + ("noModule" in HTMLScriptElement.prototype ? " govuk-frontend-supported" : "");
-    </script>
-
+    <script>document.body.className += " js-enabled" + ("noModule" in HTMLScriptElement.prototype ? " govuk-frontend-supported" : "");</script>
     <a href="#main-content" class="govuk-skip-link" data-module="govuk-skip-link">Skip to main content</a>
+    <header class="govuk-template__header" role="banner"><div class="govuk-header" data-module="govuk-header"><div class="govuk-header__container govuk-width-container"><div class="govuk-header__logo app-header-logo"><img class="app-header-logo__image" src="{{ url_for('static', filename='govuk/assets/images/data_agent_logo.png') }}" alt="Data Agent"></div></div></div></header>
 
-    <header class="govuk-template__header" role="banner">
-        <div class="govuk-header" data-module="govuk-header">
-            <div class="govuk-header__container govuk-width-container">
-                <div class="govuk-header__logo app-header-logo">
-                    <img
-                        class="app-header-logo__image"
-                        src="{{ url_for('static', filename='govuk/assets/images/data_agent_logo.png') }}"
-                        alt="Data Agent"
-                    >
+    <main class="govuk-main-wrapper app-main" id="main-content" role="main"><div class="app-container">
+        <p class="govuk-body govuk-!-margin-bottom-4">An AI Data Agent specialised in answering questions about GCA data</p>
+        {% if sanitisation_error %}<div class="govuk-notification-banner govuk-notification-banner--alert" role="alert"><div class="govuk-notification-banner__header"><h2 class="govuk-notification-banner__title">There is a problem</h2></div><div class="govuk-notification-banner__content"><p class="govuk-body">{{ sanitisation_error }}</p></div></div>{% endif %}
+        <div class="app-loading-overlay" id="loading-overlay" hidden aria-live="polite" aria-busy="true"><div class="app-loading-card" role="status"><div class="app-spinner" aria-hidden="true"></div><p class="govuk-body govuk-!-margin-bottom-0">Working on your answer…</p></div></div>
+
+        <div class="app-chat-window" id="chat-window">
+        {% for message in messages %}
+            <div class="chat-message {{ message.role }}{% if message.is_security_notice %} security-notice{% endif %}" data-message-index="{{ loop.index0 }}"{% if message.display_only %} data-display-only="true"{% endif %}>
+                <div class="message-content govuk-body">
+                    <div class="app-message-text">{{ message.content | safe }}</div>
+                    {% if message.role == 'assistant' and message.full_table is not none %}
+                        {% if message.full_table | length > 0 %}<details class="govuk-details table-expander govuk-!-margin-top-4" data-module="govuk-details"><summary class="govuk-details__summary"><span class="govuk-details__summary-text">View structured data report ({{ message.full_table | length }} rows found)</span></summary><div class="govuk-details__text"><div class="govuk-table-scroll-container"><table class="govuk-table"><thead><tr>{% for key in message.full_table[0].keys() %}<th class="govuk-table__header">{{ key }}</th>{% endfor %}</tr></thead><tbody>{% for row in message.full_table %}<tr>{% for value in row.values() %}<td class="govuk-table__cell">{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div></details>
+                        {% else %}<p class="govuk-hint govuk-!-margin-top-3">📋 Database query executed, but returned 0 matching records.</p>{% endif %}
+                    {% endif %}
+                    {% if message.role == 'assistant' and message.sources %}<details class="govuk-details sources-expander" data-module="govuk-details"><summary class="govuk-details__summary"><span class="govuk-details__summary-text">View sources</span></summary><div class="govuk-details__text sources-content">{{ message.sources | safe }}</div></details>{% endif %}
+                    {% if message.role == 'assistant' and not message.is_security_notice %}<div class="feedback-controls" data-assistant-index="{{ loop.index0 }}" data-user-index="{{ loop.index0 - 1 }}"><span class="feedback-label govuk-hint">Was this helpful?</span><button class="feedback-btn js-feedback-btn" type="button" data-index="{{ loop.index0 }}" data-feedback-type="up" data-feedback-state="neutral" aria-label="Thumbs up">👍</button><button class="feedback-btn js-feedback-btn" type="button" data-index="{{ loop.index0 }}" data-feedback-type="down" data-feedback-state="neutral" aria-label="Thumbs down">👎</button></div>{% endif %}
                 </div>
             </div>
+        {% endfor %}
         </div>
-    </header>
 
-    <main class="govuk-main-wrapper app-main" id="main-content" role="main">
-        <div class="app-container">
-<!--            <h1 class="govuk-heading-l govuk-!-margin-bottom-2">Commercial Intelligence</h1>-->
-            <p class="govuk-body govuk-!-margin-bottom-4">
-                An AI Data Agent  specialised in answering questions about GCA data
-            </p>
+        <form method="POST" action="{{ url_for('home') }}" class="app-input-form" id="chat-form"><div class="govuk-form-group app-form-group"><label class="govuk-label govuk-visually-hidden" for="chat-message">Ask a question</label><input class="govuk-input" id="chat-message" name="message" type="text" placeholder="How can I help?" autocomplete="off" required></div><button class="govuk-button govuk-!-margin-bottom-0" data-module="govuk-button" type="submit">Send</button></form>
+        <p class="govuk-hint disclaimer">Disclaimer: AI-generated content may not always be accurate or up-to-date. Please verify critical information independently.</p>
+    </div></main>
 
-            {% if sanitisation_error %}
-                <div class="govuk-notification-banner govuk-notification-banner--alert" role="alert" aria-labelledby="govuk-notification-banner-title" data-module="govuk-notification-banner">
-                    <div class="govuk-notification-banner__header">
-                        <h2 class="govuk-notification-banner__title" id="govuk-notification-banner-title">There is a problem</h2>
-                    </div>
-                    <div class="govuk-notification-banner__content">
-                        <p class="govuk-body">{{ sanitisation_error }}</p>
-                    </div>
-                </div>
-            {% endif %}
-
-            <div class="app-loading-overlay" id="loading-overlay" hidden aria-live="polite" aria-busy="true">
-                <div class="app-loading-card" role="status">
-                    <div class="app-spinner" aria-hidden="true"></div>
-                    <p class="govuk-body govuk-!-margin-bottom-0">Working on your answer…</p>
-                </div>
-            </div>
-
-            <div class="app-chat-window" id="chat-window">
-            {% for message in messages %}
-                <div class="chat-message {{ message.role }}" data-message-index="{{ loop.index0 }}">
-                    <div class="message-content govuk-body">
-                        <div class="app-message-text">
-                            {{ message.content | safe }}
-                        </div>
-
-                        {% if message.role == 'assistant' and message.full_table is not none %}
-                            {% if message.full_table | length > 0 %}
-                                <details class="govuk-details table-expander govuk-!-margin-top-4 govuk-!-margin-bottom-2" data-module="govuk-details">
-                                    <summary class="govuk-details__summary">
-                                        <span class="govuk-details__summary-text">
-                                            View structured data report ({{ message.full_table | length }} rows found)
-                                        </span>
-                                    </summary>
-                                    <div class="govuk-details__text">
-                                        <div class="govuk-table-scroll-container" style="overflow-x: auto; max-height: 300px; border: 1px solid #b1b4b6; margin-bottom: 10px;">
-                                            <table class="govuk-table" style="font-size: 14px; margin-bottom: 0; min-width: 100%;">
-                                                <thead class="govuk-table__head" style="position: sticky; top: 0; background: #f3f2f1; z-index: 2;">
-                                                    <tr class="govuk-table__row">
-                                                        {% for key in message.full_table[0].keys() %}
-                                                            <th class="govuk-table__header" scope="col" style="padding: 8px 10px; border-bottom: 2px solid #1d70b8;">{{ key }}</th>
-                                                        {% endfor %}
-                                                    </tr>
-                                                </thead>
-                                                <tbody class="govuk-table__body">
-                                                    {% for row in message.full_table %}
-                                                        <tr class="govuk-table__row">
-                                                            {% for value in row.values() %}
-                                                                <td class="govuk-table__cell" style="padding: 6px 10px; white-space: nowrap;">{{ value }}</td>
-                                                            {% endfor %}
-                                                        </tr>
-                                                    {% endfor %}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    </div>
-                                </details>
-                            {% else %}
-                                <p class="govuk-hint govuk-!-margin-top-3" style="font-size: 14px; font-style: italic;">
-                                    📋 Database query executed, but returned 0 matching records.
-                                </p>
-                            {% endif %}
-                        {% endif %}
-
-                        {% if message.role == 'assistant' and message.sources %}
-                            <details class="govuk-details sources-expander" data-module="govuk-details">
-                                <summary class="govuk-details__summary">
-                                    <span class="govuk-details__summary-text">View sources</span>
-                                </summary>
-                                <div class="govuk-details__text sources-content">
-                                    {{ message.sources | safe }}
-                                </div>
-                            </details>
-                        {% endif %}
-
-                        {% if message.role == 'assistant' %}
-                            <div class="feedback-controls"
-                                 data-assistant-index="{{ loop.index0 }}"
-                                 data-user-index="{{ loop.index0 - 1 }}">
-                                <span class="feedback-label govuk-hint">Was this helpful?</span>
-                                <button class="feedback-btn js-feedback-btn" type="button" data-index="{{ loop.index0 }}" data-feedback-type="up" data-feedback-state="neutral" title="Thumbs Up" aria-label="Thumbs up">👍</button>
-                                <button class="feedback-btn js-feedback-btn" type="button" data-index="{{ loop.index0 }}" data-feedback-type="down" data-feedback-state="neutral" title="Thumbs Down" aria-label="Thumbs down">👎</button>
-                            </div>
-                        {% endif %}
-                    </div>
-                </div>
-            {% endfor %}
-            </div>
-
-            <form method="POST" action="{{ url_for('home') }}" class="app-input-form" id="chat-form">
-                <div class="govuk-form-group app-form-group">
-                    <label class="govuk-label govuk-visually-hidden" for="chat-message">Ask a question</label>
-                    <input
-                        class="govuk-input"
-                        id="chat-message"
-                        name="message"
-                        type="text"
-                        placeholder="How can I help?"
-                        autocomplete="off"
-                        required
-                    >
-                </div>
-                <button class="govuk-button govuk-!-margin-bottom-0" data-module="govuk-button" type="submit">Send</button>
-            </form>
-
-            <p class="govuk-hint disclaimer">
-                Disclaimer: AI-generated content may not always be accurate or up-to-date. Please verify critical information independently.
-            </p>
-        </div>
-    </main>
-
-    <footer class="govuk-template__footer">
-        <div class="govuk-footer">
-            <div class="govuk-width-container">
-                <div class="govuk-footer__meta">
-                    <div class="govuk-footer__meta-item govuk-footer__meta-item--grow">
-                        <svg aria-hidden="true" focusable="false" class="govuk-footer__licence-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 483.2 195.7" height="17" width="41">
-                            <path fill="currentColor" d="M421.5 142.8V.1l-50.7 32.3v161.1h112.4v-50.7zm-122.3-9.6A47.12 47.12 0 0 1 221 97.8c0-26 21.1-47.1 47.1-47.1 16.7 0 31.4 8.7 39.7 21.8l42.7-27.2A97.63 97.63 0 0 0 268.1 0c-36.5 0-68.3 20.1-85.1 49.7A98 98 0 0 0 97.8 0C43.9 0 0 43.9 0 97.8s43.9 97.8 97.8 97.8c36.5 0 68.3-20.1 85.1-49.7a97.76 97.76 0 0 0 149.6 25.4l19.4 22.2h3v-87.8h-80l24.3 27.5z" />
-                        </svg>
-                        <span class="govuk-footer__licence-description">
-                            All content is available under the
-                            <a class="govuk-footer__link" href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" rel="license">Open Government Licence v3.0</a>, except where otherwise stated
-                        </span>
-                    </div>
-                    <div class="govuk-footer__meta-item">
-                        <a class="govuk-footer__link govuk-footer__copyright-logo" href="https://www.nationalarchives.gov.uk/information-management/re-using-public-sector-information/uk-government-licensing-framework/crown-copyright/">© Crown copyright</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    <div id="feedback-modal" class="modal-overlay" style="display:none;">
-        <div class="modal-content">
-            <h2 class="govuk-heading-m govuk-!-margin-bottom-2">Give your feedback</h2>
-            <p class="govuk-body modal-instruction">Help us improve the response:</p>
-            <textarea class="govuk-textarea" id="feedback-textbox" rows="8" placeholder="What went wrong with the answer?"></textarea>
-            <div class="modal-actions">
-                <button id="modal-submit-btn" class="govuk-button govuk-!-margin-bottom-0" type="button" data-module="govuk-button">Submit feedback</button>
-                <button id="modal-cancel-btn" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" type="button" data-module="govuk-button">Cancel</button>
-            </div>
-            <input type="hidden" id="modal-user-content">
-            <input type="hidden" id="modal-assistant-content">
-            <input type="hidden" id="modal-source-links">
-            <input type="hidden" id="modal-assistant-index">
-            <input type="hidden" id="modal-user-index">
-        </div>
-    </div>
-
-    <script type="module">
-        import { initAll } from "{{ url_for('static', filename='govuk/govuk-frontend.min.js') }}";
-        initAll();
-    </script>
-    <script src="{{ url_for('static', filename='web_functionality.js') }}"></script>
+    <footer class="govuk-template__footer"><div class="govuk-footer"><div class="govuk-width-container"><span class="govuk-footer__licence-description">All content is available under the <a class="govuk-footer__link" href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" rel="license">Open Government Licence v3.0</a>, except where otherwise stated</span></div></div></footer>
+    <div id="feedback-modal" class="modal-overlay" style="display:none;"><div class="modal-content"><h2 class="govuk-heading-m">Give your feedback</h2><textarea class="govuk-textarea" id="feedback-textbox" rows="8"></textarea><div class="modal-actions"><button id="modal-submit-btn" class="govuk-button" type="button">Submit feedback</button><button id="modal-cancel-btn" class="govuk-button govuk-button--secondary" type="button">Cancel</button></div><input type="hidden" id="modal-user-content"><input type="hidden" id="modal-assistant-content"><input type="hidden" id="modal-source-links"><input type="hidden" id="modal-assistant-index"><input type="hidden" id="modal-user-index"></div></div>
+    <script type="module">import { initAll } from "{{ url_for('static', filename='govuk/govuk-frontend.min.js') }}"; initAll();</script><script src="{{ url_for('static', filename='web_functionality.js') }}"></script>
 </body>
 </html>
